@@ -57,6 +57,8 @@ export async function GET(request: Request) {
       'id, flow_id, user_id, contact_id, last_advanced_at, flows ( fallback_policy )',
     )
     .eq('status', 'active')
+    .order('last_advanced_at', { ascending: true })
+    .limit(100)
 
   if (error) {
     console.error('[flows-cron] active-run scan failed:', error.message)

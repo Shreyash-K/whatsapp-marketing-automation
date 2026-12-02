@@ -1,0 +1,50 @@
+rules_version = '2';
+
+// ============================================================
+// Security rules for the ISOLATED 'whatsapp' database (NOT EazePOS's
+// (default) DB). wacrm does ~all data access server-side via the
+// Firebase Admin SDK, which BYPASSES these rules — so the server keeps
+// working under default-deny. These rules only gate DIRECT browser
+// access, which wacrm needs for exactly one thing: the realtime inbox
+// (onSnapshot on conversations/messages). They are fleshed out
+// per-collection as the Firestore data model lands (see
+// docs/SUPABASE-TO-FIREBASE-REPLATFORM.md). Until then: locked down.
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Membership check: a signed-in user is a member of an account iff a
+    // profiles/{uid} doc binds them to it. Mirrors wacrm's is_account_member
+    // RLS helper. (Server writes via Admin SDK bypass rules and are the
+    // source of truth; this only authorizes client reads.)
+    function memberAccountId() {
+      return isSignedIn()
+        ? get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.accountId
+        : null;
+    }
+    function isAccountMember(accountId) {
+      return isSignedIn() && memberAccountId() == accountId;
+    }
+
+    // Default deny — every collection must opt in explicitly below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Example of the per-collection client-read grant the realtime inbox
+    // will use once the data model is in place (server writes bypass rules):
+    //
+    // match /conversations/{id} {
+    //   allow read: if isAccountMember(resource.data.accountId);
+    //   allow write: if false; // server-only (Admin SDK)
+    // }
+    // match /messages/{id} {
+    //   allow read: if isAccountMember(resource.data.accountId);
+    //   allow write: if false;
+    // }
+  }
+}

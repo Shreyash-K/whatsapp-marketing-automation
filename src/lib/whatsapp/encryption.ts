@@ -34,20 +34,23 @@ const GCM_IV_LENGTH = 12
 const CBC_IV_LENGTH = 16
 const AUTH_TAG_LENGTH = 16
 
-export function encrypt(text: string): string {
+export function encrypt(text: string, aad?: string): string {
   const iv = crypto.randomBytes(GCM_IV_LENGTH)
   const cipher = crypto.createCipheriv(
     'aes-256-gcm',
     Buffer.from(ENCRYPTION_KEY, 'hex'),
     iv,
   )
+  if (aad) {
+    cipher.setAAD(Buffer.from(aad, 'utf8'))
+  }
   let encrypted = cipher.update(text, 'utf8', 'hex')
   encrypted += cipher.final('hex')
   const authTag = cipher.getAuthTag()
   return `${iv.toString('hex')}:${encrypted}:${authTag.toString('hex')}`
 }
 
-export function decrypt(encryptedText: string): string {
+export function decrypt(encryptedText: string, aad?: string): string {
   const parts = encryptedText.split(':')
 
   if (parts.length === 3) {
@@ -70,6 +73,9 @@ export function decrypt(encryptedText: string): string {
       Buffer.from(ENCRYPTION_KEY, 'hex'),
       iv,
     )
+    if (aad) {
+      decipher.setAAD(Buffer.from(aad, 'utf8'))
+    }
     decipher.setAuthTag(authTag)
     let decrypted = decipher.update(ctHex, 'hex', 'utf8')
     decrypted += decipher.final('utf8')

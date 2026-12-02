@@ -1,0 +1,9 @@
+{
+  "//": "SAFETY: this repo deploys ONLY to the isolated 'whatsapp' Firestore database on androidbilling-f801b. The 'database' key pins every `firebase deploy --only firestore` to that named DB, so it can NEVER touch the live EazePOS '(default)' database, its rules, or its indexes. Do not add a hosting/functions block here that targets the shared project without review.",
+  "firestore": {
+    "database": "whatsapp",
+    "location": "asia-south1",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

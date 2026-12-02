@@ -84,6 +84,14 @@ describe("encryption", () => {
         /auth-tag length/,
       );
     });
+
+    it("BITEAZE-P2-08: binds optional AAD context so cross-tenant or cross-column ciphertext substitution fails", () => {
+      const ct = encrypt("EAAG-tenant-a-token", "account-111:access_token");
+      expect(decrypt(ct, "account-111:access_token")).toBe("EAAG-tenant-a-token");
+      expect(() => decrypt(ct, "account-222:access_token")).toThrow();
+      expect(() => decrypt(ct, "account-111:verify_token")).toThrow();
+      expect(() => decrypt(ct)).toThrow();
+    });
   });
 
   describe("legacy CBC compatibility (read-only)", () => {

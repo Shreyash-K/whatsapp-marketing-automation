@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "biteaze-whatsapp-prod",
+    "legacy-shared": "androidbilling-f801b"
+  }
+}
